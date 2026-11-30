@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `SCB::clean_dcache_by_address` and `SCB::clean_invalidate_dcache_by_address` now
+  also process the last cache line when `addr` is not cache line aligned.
+
 ## [v0.7.10] - 2026-10-21
 
 ### Removed

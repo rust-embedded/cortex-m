@@ -771,10 +771,7 @@ impl SCB {
 
         let dminline = CPUID::cache_dminline();
         let line_size = (1 << dminline) * 4;
-        let num_lines = ((size - 1) / line_size) + 1;
-
-        let mask = 0xFFFF_FFFF - (line_size - 1);
-        let mut addr = addr & mask;
+        let (mut addr, num_lines) = cache_lines(addr, size, line_size);
 
         for _ in 0..num_lines {
             cbp.dccmvac(addr as u32);
@@ -847,9 +844,7 @@ impl SCB {
 
         // Cache lines are fixed to 32 bit on Cortex-M7 and not present in earlier Cortex-M
         const LINESIZE: usize = 32;
-        let num_lines = ((size - 1) / LINESIZE) + 1;
-
-        let mut addr = addr & 0xFFFF_FFE0;
+        let (mut addr, num_lines) = cache_lines(addr, size, LINESIZE);
 
         for _ in 0..num_lines {
             cbp.dccimvac(addr as u32);
@@ -859,6 +854,18 @@ impl SCB {
         crate::asm::dsb();
         crate::asm::isb();
     }
+}
+
+/// Returns the address of the first cache line touched by `size` bytes at `addr`, and the number
+/// of cache lines from there up to and including the line that holds the last byte.
+///
+/// `size` must not be zero and `line_size` must be a power of two.
+#[inline]
+fn cache_lines(addr: usize, size: usize, line_size: usize) -> (usize, usize) {
+    let mask = !(line_size - 1);
+    let first = addr & mask;
+    let last = addr.saturating_add(size - 1) & mask;
+    (first, (last - first) / line_size + 1)
 }
 
 const SCB_SCR_SLEEPDEEP: u32 = 0x1 << 2;
@@ -1191,5 +1198,61 @@ impl SCB {
         } else {
             false
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cache_lines;
+
+    const LINE: usize = 32;
+
+    #[test]
+    fn aligned_buffer() {
+        assert_eq!(cache_lines(0x2400_0000, 64, LINE), (0x2400_0000, 2));
+        assert_eq!(cache_lines(0x2400_0000, 1460, LINE), (0x2400_0000, 46));
+    }
+
+    #[test]
+    fn single_byte_and_single_line() {
+        assert_eq!(cache_lines(0x2400_0000, 1, LINE), (0x2400_0000, 1));
+        assert_eq!(cache_lines(0x2400_001f, 1, LINE), (0x2400_0000, 1));
+        assert_eq!(cache_lines(0x2400_0000, 32, LINE), (0x2400_0000, 1));
+    }
+
+    #[test]
+    fn unaligned_start_reaches_one_more_line() {
+        // 20 bytes into a line, 1460 bytes long: ends in the 47th line.
+        assert_eq!(cache_lines(0x2400_0014, 1460, LINE), (0x2400_0000, 47));
+        assert_eq!(cache_lines(0x2400_001c, 1460, LINE), (0x2400_0000, 47));
+    }
+
+    #[test]
+    fn range_that_crosses_one_line_boundary() {
+        assert_eq!(cache_lines(0x2400_001f, 2, LINE), (0x2400_0000, 2));
+    }
+
+    #[test]
+    fn range_never_misses_a_byte() {
+        for addr in 0x2400_0000usize..0x2400_0000 + 3 * LINE {
+            for size in 1usize..4 * LINE {
+                let (first, lines) = cache_lines(addr, size, LINE);
+                let end = first + lines * LINE;
+                assert!(first <= addr);
+                assert!(end >= addr + size);
+                // and it is minimal: the last line really holds the last byte
+                assert!(end - LINE <= addr + size - 1);
+            }
+        }
+    }
+
+    #[test]
+    fn range_at_the_top_of_the_address_space_does_not_overflow() {
+        let (first, lines) = cache_lines(usize::MAX - 3, 4, LINE);
+        assert_eq!(first, usize::MAX & !(LINE - 1));
+        assert_eq!(lines, 1);
+        // a range running past the top stops at the top
+        let (_, lines) = cache_lines(usize::MAX - 3, 100, LINE);
+        assert_eq!(lines, 1);
     }
 }

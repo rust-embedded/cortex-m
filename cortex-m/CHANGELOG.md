@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Add CFI directives to the non-secure branch trampoline so debuggers stop the
+  stack backtrace at it instead of failing with an unwind error (#695).
+
 ## [v0.7.10] - 2026-10-21
 
 ### Removed

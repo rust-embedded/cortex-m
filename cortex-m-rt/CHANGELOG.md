@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Add CFI directives to the `Reset` handler and the `HardFault` trampoline so
+  debuggers stop the stack backtrace at these functions instead of failing
+  with an unwind error (#695).
+
 ## [v0.7.7]
 
 - Align the default `_stext` to the alignment required by the `.text` section. Fixes

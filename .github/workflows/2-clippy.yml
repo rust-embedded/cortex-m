@@ -1,0 +1,34 @@
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+name: Clippy check
+jobs:
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.85
+        with:
+          components: clippy
+      - run: cargo clippy --all --features cortex-m/critical-section-single-core -- -D warnings
+      - uses: dtolnay/rust-toolchain@1.85
+        with:
+          components: clippy
+          targets: thumbv7em-none-eabihf
+      - run: cd testsuite && cargo clippy --features qemu -- -D warnings
+
+  # Single job that aggregates the workflow result, so that branch protection
+  # and the merge queue only need to require this one check.
+  ci-result:
+    name: CI result
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    needs: [clippy]
+    steps:
+      - name: Check for failed jobs
+        run: |
+          cat <<EOF | jq -e 'unique | all(. == "success")'
+          ${{ toJson(needs.*.result) }}
+          EOF

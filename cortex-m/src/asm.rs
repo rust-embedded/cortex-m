@@ -440,6 +440,12 @@ core::arch::global_asm!(
         .type _bx_ns_trampoline,%function
         .global _bx_ns_trampoline
     _bx_ns_trampoline:
+        .fnstart
+        .cfi_sections .debug_frame
+        .cfi_startproc
+        // This function never returns: it switches to the Non-Secure world
+        // with `bxns`. There is no caller to unwind to.
+        .cfi_undefined lr
         vlstm   sp             // Push secure FPU state to stack, and zero secure FPU registers (nop if no FPU present)
         mov     lr, r0         // Put target address in LR
         mov     r0, 0          // Zero all the other registers
@@ -458,6 +464,9 @@ core::arch::global_asm!(
         msr     apsr_nzcvq, r0 // Also clear processor flags
         bxns    lr             // Branch to nonsecure mode
         .size _bx_ns_trampoline, . - _bx_ns_trampoline
+        .cfi_endproc
+        .cantunwind
+        .fnend
     "#,
 );
 

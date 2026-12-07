@@ -552,13 +552,17 @@ macro_rules! cfg_global_asm {
 // Finally jumps to the user main function.
 #[cfg(cortex_m)]
 cfg_global_asm! {
-    ".cfi_sections .debug_frame
-     .section .Reset, \"ax\"
+    ".section .Reset, \"ax\"
      .global Reset
      .type Reset,%function
      .thumb_func",
-    ".cfi_startproc
-     Reset:",
+    "Reset:
+     .fnstart
+     .cfi_sections .debug_frame
+     .cfi_startproc
+     // There is nothing above the reset handler on the stack, so LR has no
+     // meaning here. Tell the unwinder to stop instead of reading garbage.
+     .cfi_undefined lr",
 
     // If enabled, initialise the SP. This is normally initialised by the CPU itself or by a
     // bootloader, but some debuggers fail to set it when resetting the target, leading to
@@ -658,8 +662,10 @@ cfg_global_asm! {
     "bl main
      udf #0",
 
-    ".cfi_endproc
-     .size Reset, . - Reset",
+    ".size Reset, . - Reset
+     .cfi_endproc
+     .cantunwind
+     .fnend",
 }
 
 /// Attribute to declare an interrupt (AKA device-specific exception) handler

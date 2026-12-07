@@ -383,13 +383,17 @@ pub fn exception(args: TokenStream, input: TokenStream) -> TokenStream {
                     // the time of the exception and passes it to the user's HardFault handler in r0.
                     // Depending on the stack mode in EXC_RETURN, fetches stack from either MSP or PSP.
                     core::arch::global_asm!(
-                        ".cfi_sections .debug_frame
-                        .section .HardFaultTrampoline, \"ax\"
+                        ".section .HardFaultTrampoline, \"ax\"
                         .global HardFault
                         .type HardFault,%function
                         .thumb_func
+                        HardFault:
+                        .fnstart
+                        .cfi_sections .debug_frame
                         .cfi_startproc
-                        HardFault:",
+                        // On exception entry LR is EXC_RETURN, not a return
+                        // address, so the unwinder must not use it.
+                        .cfi_undefined lr",
                            "mov r0, lr
                             movs r1, #4
                             tst r0, r1
@@ -399,8 +403,10 @@ pub fn exception(args: TokenStream, input: TokenStream) -> TokenStream {
                         0:
                             mrs r0, PSP
                             b _HardFault",
-                        ".cfi_endproc
-                        .size HardFault, . - HardFault",
+                        ".size HardFault, . - HardFault
+                        .cfi_endproc
+                        .cantunwind
+                        .fnend",
                     );
                 )
             } else {

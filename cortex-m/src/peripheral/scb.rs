@@ -358,7 +358,7 @@ fn dcache_lines(addr: usize, size: usize, line_size: usize) -> (usize, usize) {
     let mask = !(line_size - 1);
     let first = addr & mask;
     let last = addr.saturating_add(size - 1) & mask;
-    (first, (last - first) / line_size + 1)
+    (first, ((last - first) / line_size) + 1)
 }
 
 #[cfg(not(armv6m))]

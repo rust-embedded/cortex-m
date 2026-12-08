@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 - Document that `asm::bootload` does not set VTOR.
+- The build script warns when the deprecated `inline-asm` feature is enabled.
 
 ## [v0.7.10] - 2026-10-21
 

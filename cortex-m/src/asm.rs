@@ -373,6 +373,17 @@ pub unsafe fn bootstrap(msp: *const u32, rv: *const u32) -> ! {
 /// the main stack, sets the main stack pointer to the new initial
 /// stack pointer, then jumps to the reset vector.
 ///
+/// This does not set the vector table offset register (VTOR).
+/// After the jump, exceptions and interrupts still use the vector
+/// table that VTOR points to, usually the one of the caller.
+/// To make the new program's handlers run, either:
+///
+/// - write `vector_table` to `SCB.vtor` before calling this, or
+/// - have the new program set VTOR itself, for example with the
+///   `set-vtor` feature of `cortex-m-rt`.
+///
+/// Cortex-M0 has no VTOR, and on Cortex-M0+ it is optional.
+///
 /// # Safety
 ///
 /// The provided `vector_table` must point to a valid vector

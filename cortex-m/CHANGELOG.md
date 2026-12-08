@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Document that `asm::bootload` does not set VTOR.
+
 ## [v0.7.10] - 2026-10-21
 
 ### Removed

@@ -41,4 +41,11 @@ fn main() {
     if target.ends_with("-eabihf") {
         println!("cargo:rustc-cfg=has_fpu");
     }
+
+    if env::var_os("CARGO_FEATURE_INLINE_ASM").is_some() {
+        println!(
+            "cargo:warning=The `inline-asm` feature of cortex-m is deprecated and does nothing. \
+             Remove it from your Cargo.toml. It will be removed in a future version."
+        );
+    }
 }

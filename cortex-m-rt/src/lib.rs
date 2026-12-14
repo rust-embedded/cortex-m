@@ -562,10 +562,14 @@ cfg_global_asm! {
 
     // If enabled, initialise the SP. This is normally initialised by the CPU itself or by a
     // bootloader, but some debuggers fail to set it when resetting the target, leading to
-    // stack corruptions.
+    // stack corruptions. Also make sure to use the initialized SP.
     #[cfg(feature = "set-sp")]
     "ldr r0, =_stack_start
-     msr msp, r0",
+     msr msp, r0
+     mrs r0, control
+     ldr r1, #2
+     bics r0, r1
+     msr control, r0",
 
     // If enabled, initialise VTOR to the start of the vector table. This is normally initialised
     // by a bootloader when the non-reset value is required, but some bootloaders do not set it,

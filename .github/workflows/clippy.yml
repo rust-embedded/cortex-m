@@ -18,3 +18,17 @@ jobs:
           components: clippy
           targets: thumbv7em-none-eabihf
       - run: cd testsuite && cargo clippy --features qemu -- -D warnings
+
+  # Single job that aggregates the workflow result, so that branch protection
+  # and the merge queue only need to require this one check.
+  ci-result:
+    name: CI result
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    needs: [clippy]
+    steps:
+      - name: Check for failed jobs
+        run: |
+          cat <<EOF | jq -e 'unique | all(. == "success")'
+          ${{ toJson(needs.*.result) }}
+          EOF

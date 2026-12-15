@@ -80,3 +80,17 @@ jobs:
         run: cargo build --target=thumbv8m.main-none-eabihf --examples
       - name: Build crate for host OS
         run: cargo build
+
+  # Single job that aggregates the workflow result, so that branch protection
+  # and the merge queue only need to require this one check.
+  ci-result:
+    name: CI result
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    needs: [rt-ci-linux, rt-ci-other-os]
+    steps:
+      - name: Check for failed jobs
+        run: |
+          cat <<EOF | jq -e 'unique | all(. == "success")'
+          ${{ toJson(needs.*.result) }}
+          EOF

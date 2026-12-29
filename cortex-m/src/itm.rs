@@ -73,7 +73,7 @@ impl fmt::Write for Port<'_> {
 ///
 /// ITM transfers are most efficient when the data is 4-Byte-aligned. This type provides an easy
 /// way to accomplish and enforce such an alignment.
-#[repr(align(4))]
+#[repr(C, align(4))]
 pub struct Aligned<T: ?Sized>(pub T);
 
 /// Writes `buffer` to an ITM port.

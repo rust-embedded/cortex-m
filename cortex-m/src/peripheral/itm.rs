@@ -29,6 +29,7 @@ pub struct RegisterBlock {
 }
 
 /// Stimulus Port
+#[repr(transparent)]
 pub struct Stim {
     register: UnsafeCell<u32>,
 }

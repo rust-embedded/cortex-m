@@ -1125,12 +1125,12 @@ impl fmt::Debug for ExceptionFrame {
 #[inline]
 pub fn heap_start() -> *mut u32 {
     unsafe extern "C" {
-        static mut __sheap: u32;
+        static mut __sheap: [u8; 0];
     }
 
     #[allow(unused_unsafe)] // no longer unsafe since rust 1.82.0
     unsafe {
-        core::ptr::addr_of_mut!(__sheap)
+        core::ptr::addr_of_mut!(__sheap).cast::<u32>()
     }
 }
 

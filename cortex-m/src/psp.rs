@@ -56,10 +56,14 @@ impl<const N: usize> Stack<N> {
 
     /// Return the top of the stack
     pub fn take_handle(&self) -> StackHandle {
-        if self.taken.load(Ordering::Acquire) {
+        let was_taken = critical_section::with(|_| {
+            let was_taken = self.taken.load(Ordering::Acquire);
+            self.taken.store(true, Ordering::Release);
+            was_taken
+        });
+        if was_taken {
             panic!("Cannot get two handles to one stack!");
         }
-        self.taken.store(true, Ordering::Release);
 
         let start = self.space.get() as *mut u32;
         StackHandle(start, N)

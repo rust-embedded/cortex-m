@@ -321,6 +321,7 @@ pub fn exception(args: TokenStream, input: TokenStream) -> TokenStream {
             let valid_signature = f.sig.constness.is_none()
                 && f.vis == Visibility::Inherited
                 && f.sig.abi.is_none()
+                && f.sig.asyncness.is_none()
                 && if args.trampoline {
                     f.sig.inputs.len() == 1
                         && match &f.sig.inputs[0] {
@@ -404,6 +405,8 @@ pub fn exception(args: TokenStream, input: TokenStream) -> TokenStream {
                     );
                 )
             } else {
+                let mut f = f;
+                f.sig.abi = Some(syn::parse_quote!(extern "C"));
                 quote!(
                     #[doc(hidden)]
                     #[export_name = "_HardFault"]
@@ -637,6 +640,7 @@ pub fn pre_init(args: TokenStream, input: TokenStream) -> TokenStream {
         && f.vis == Visibility::Inherited
         && matches!(f.sig.safety, syn::Safety::Unsafe(_))
         && f.sig.abi.is_none()
+        && f.sig.asyncness.is_none()
         && f.sig.inputs.is_empty()
         && f.sig.generics.params.is_empty()
         && f.sig.generics.where_clause.is_none()
@@ -677,7 +681,7 @@ pub fn pre_init(args: TokenStream, input: TokenStream) -> TokenStream {
         #[export_name = "__pre_init"]
         #[allow(missing_docs)]  // we make a private fn public, which can trigger this lint
         #(#attrs)*
-        pub unsafe fn #ident() #block
+        pub unsafe extern "C" fn #ident() #block
     )
     .into()
 }

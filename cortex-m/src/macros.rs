@@ -78,11 +78,15 @@ macro_rules! singleton {
             if used {
                 None
             } else {
+                #[allow(unsafe_code)]
+                unsafe {
+                    $name.1 = true;
+                }
+
                 let expr = $expr;
 
                 #[allow(unsafe_code)]
                 unsafe {
-                    $name.1 = true;
                     Some($name.0.write(expr))
                 }
             }
